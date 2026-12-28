@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#7c3f58">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Agenda Estética">
+  <title>Agenda Estética · Citas, Bonos y Caja</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-top">
+        <div>
+          <h1>Agenda Estética</h1>
+          <p class="header-sub" id="headerSubtitle">Citas · Bonos · WhatsApp · Caja</p>
+        </div>
+        <div class="header-badges">
+          <span class="pill-total" id="headerDayTotal">0,00 €</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- TAB 1: AGENDA -->
+      <section class="view active" id="view-agenda">
+        <div class="date-bar">
+          <button type="button" class="icon-btn" id="prevDayBtn" aria-label="Día anterior">‹</button>
+          <div class="date-center">
+            <strong id="selectedDateLabel">Hoy</strong>
+            <input type="date" id="datePicker" class="date-native" aria-label="Elegir fecha">
+          </div>
+          <button type="button" class="icon-btn" id="nextDayBtn" aria-label="Día siguiente">›</button>
+          <button type="button" class="today-btn" id="todayBtn">Hoy</button>
+        </div>
+
+        <div class="day-strip" id="dayStrip"></div>
+
+        <div class="summary-strip">
+          <div class="sum-card">
+            <span class="sum-label">Citas hoy</span>
+            <strong id="sumApptCount">0</strong>
+          </div>
+          <div class="sum-card">
+            <span class="sum-label">Total del día</span>
+            <strong id="sumDayTotal" class="accent">0,00 €</strong>
+          </div>
+          <div class="sum-card">
+            <span class="sum-label">Sin TicketBAI</span>
+            <strong id="sumPendingTbai" class="warn">0</strong>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h2>📅 Citas del día</h2>
+          <button type="button" class="link-btn" id="quickAddApptBtn">+ Nueva cita</button>
+        </div>
+        <div id="appointmentsList" class="card-list"></div>
+
+        <div class="section-head">
+          <h2>🛍️ Ventas sin cita / Tarjetas regalo</h2>
+          <button type="button" class="link-btn" id="quickAddSaleBtn">+ Venta</button>
+        </div>
+        <div id="salesList" class="card-list"></div>
+      </section>
+
+      <!-- TAB 2: WHATSAPP -->
+      <section class="view" id="view-whatsapp">
+        <div class="info-banner">
+          <strong>Avisos gratis en 1 toque:</strong> sin cuotas ni APIs. Al pulsar <em>Enviar</em> se abre WhatsApp con el mensaje listo para esa clienta; solo tienes que darle a enviar.
+        </div>
+
+        <div class="wa-date-row">
+          <button type="button" class="chip" id="waTodayBtn">Hoy</button>
+          <button type="button" class="chip active" id="waTomorrowBtn">Mañana</button>
+          <input type="date" id="waDatePicker" class="date-input-inline" aria-label="Fecha para avisos WhatsApp">
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-card-head">
+            <h3>✉️ Plantilla del mensaje</h3>
+            <button type="button" class="link-btn" id="resetWaTemplateBtn">Restaurar</button>
+          </div>
+          <textarea id="waTemplate" rows="3" placeholder="Escribe tu mensaje..."></textarea>
+          <p class="hint">Variables: <code>{nombre}</code>, <code>{dia}</code>, <code>{hora}</code>, <code>{servicio}</code></p>
+        </div>
+
+        <div class="section-head">
+          <h2 id="waQueueTitle">Cola de recordatorios</h2>
+          <span class="muted-count" id="waQueueCount">0</span>
+        </div>
+        <div id="waQueueList" class="card-list"></div>
+      </section>
+
+      <!-- TAB 3: BONOS Y CLIENTAS -->
+      <section class="view" id="view-bonos">
+        <div class="search-row">
+          <input type="search" id="clientSearch" placeholder="Buscar clienta, teléfono o bono..." autocomplete="off">
+          <button type="button" class="primary-btn small" id="addBonoBtn">+ Bono / Clienta</button>
+        </div>
+
+        <div class="info-banner soft">
+          Cuando una clienta trae un <strong>bono o pack prepagado</strong>, sella la sesión en 1 toque. Así sabes cuántas le quedan y cuánto le falta por pagar sin buscar en hojas sueltas.
+        </div>
+
+        <div id="bonosList" class="card-list"></div>
+      </section>
+
+      <!-- TAB 4: CAJA Y TICKETBAI -->
+      <section class="view" id="view-caja">
+        <div class="kpi-grid">
+          <div class="kpi-card highlight">
+            <span>Caja del día</span>
+            <strong id="cajaDayTotal">0,00 €</strong>
+            <small id="cajaDayDate">—</small>
+          </div>
+          <div class="kpi-card">
+            <span>Total del mes</span>
+            <strong id="cajaMonthTotal">0,00 €</strong>
+            <small id="cajaMonthLabel">—</small>
+          </div>
+          <div class="kpi-card">
+            <span>Servicios</span>
+            <strong id="cajaServicesTotal">0,00 €</strong>
+            <small>Citas en agenda</small>
+          </div>
+          <div class="kpi-card">
+            <span>Productos / Packs</span>
+            <strong id="cajaSalesTotal">0,00 €</strong>
+            <small>Sin cita y extras</small>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h3>💳 Desglose por forma de pago (mes)</h3>
+          <div id="paymentBreakdown" class="breakdown-list"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-card-head">
+            <h3>🧾 Pendientes de TicketBAI</h3>
+            <span class="badge badge-warn" id="tbaiCountBadge">0</span>
+          </div>
+          <p class="hint" style="margin-top:0;">Marca cada cobro en cuanto lo pases por TicketBAI para que no se te olvide ningún Bizum ni cejas del día.</p>
+          <div id="tbaiPendingList" class="card-list compact"></div>
+        </div>
+
+        <div class="panel-card">
+          <h3>💾 Copias de seguridad y datos</h3>
+          <p class="hint" style="margin-top:0;">Tus datos se guardan solo en este dispositivo (gratis y privado). Descarga una copia cuando quieras o borra los ejemplos para empezar de cero.</p>
+          <div class="backup-actions">
+            <button type="button" class="secondary-btn" id="exportDataBtn">⬇️ Exportar copia JSON</button>
+            <label class="secondary-btn file-label">
+              ⬆️ Importar copia
+              <input type="file" id="importDataInput" accept="application/json" hidden>
+            </label>
+            <button type="button" class="danger-btn" id="clearDemoBtn">🧹 Empezar de cero (borrar ejemplos)</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Action Buttons (Agenda) -->
+    <div class="fab-group" id="fabGroup">
+      <button type="button" class="fab secondary" id="fabSaleBtn" title="Añadir venta sin cita">🛍️ Venta</button>
+      <button type="button" class="fab primary" id="fabApptBtn" title="Nueva cita">+ Cita</button>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Navegación principal">
+      <button type="button" class="nav-btn active" data-view="agenda">
+        <span class="nav-icon">📅</span>
+        <span>Agenda</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="whatsapp">
+        <span class="nav-icon">📲</span>
+        <span>WhatsApp</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="bonos">
+        <span class="nav-icon">🎟️</span>
+        <span>Bonos</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="caja">
+        <span class="nav-icon">💶</span>
+        <span>Caja</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: CITA -->
+  <div class="modal-backdrop" id="apptModal" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="apptModalTitle">
+      <div class="modal-head">
+        <h2 id="apptModalTitle">Nueva cita</h2>
+        <button type="button" class="icon-close" data-close="apptModal" aria-label="Cerrar">×</button>
+      </div>
+      <form id="apptForm" class="modal-body">
+        <input type="hidden" id="apptId">
+
+        <div class="form-row-2">
+          <label>
+            Fecha
+            <input type="date" id="apptDate" required>
+          </label>
+          <label>
+            Hora
+            <input type="time" id="apptTime" required step="300">
+          </label>
+        </div>
+
+        <div class="form-row-2">
+          <label>
+            Clienta
+            <input type="text" id="apptClient" list="clientsDatalist" placeholder="Ej: Laura M." required>
+            <datalist id="clientsDatalist"></datalist>
+          </label>
+          <label>
+            Teléfono (WhatsApp)
+            <input type="tel" id="apptPhone" placeholder="Ej: 600123456">
+          </label>
+        </div>
+
+        <div class="field-block">
+          <span class="field-label">Servicios rápidos (pulsa para añadir)</span>
+          <div class="chip-grid" id="serviceChips"></div>
+        </div>
+
+        <label>
+          Servicios / descripción
+          <input type="text" id="apptService" placeholder="Ej: Cejas y bigote" required>
+        </label>
+
+        <div class="form-row-3">
+          <label>
+            Duración (min)
+            <input type="number" id="apptDuration" min="5" max="300" step="5" value="15">
+          </label>
+          <label>
+            Importe (€)
+            <input type="number" id="apptPrice" min="0" step="0.01" value="9">
+          </label>
+          <label>
+            Pago
+            <select id="apptMethod">
+              <option value="Efectivo">Efectivo</option>
+              <option value="Bizum">Bizum</option>
+              <option value="Tarjeta">Tarjeta</option>
+              <option value="Bono">Bono (0 €)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <label class="check-pill">
+            <input type="checkbox" id="apptIsBono">
+            <span>Usa bono prepagado (0 €)</span>
+          </label>
+          <label class="check-pill">
+            <input type="checkbox" id="apptOverlap">
+            <span>En paralelo / solapada</span>
+          </label>
+          <label class="check-pill">
+            <input type="checkbox" id="apptTbai">
+            <span>TicketBAI hecho ✓</span>
+          </label>
+        </div>
+
+        <label id="apptBonoSelectWrap" hidden>
+          Descontar sesión del bono:
+          <select id="apptBonoSelect"></select>
+        </label>
+
+        <label>
+          Notas (opcional)
+          <input type="text" id="apptNotes" placeholder="Ej: mientras actúa mascarilla, trae crema...">
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" class="danger-btn ghost" id="deleteApptBtn" hidden>Eliminar</button>
+          <button type="submit" class="primary-btn">Guardar cita</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: VENTA SIN CITA -->
+  <div class="modal-backdrop" id="saleModal" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="saleModalTitle">
+      <div class="modal-head">
+        <h2 id="saleModalTitle">Venta sin cita / Tarjeta regalo</h2>
+        <button type="button" class="icon-close" data-close="saleModal" aria-label="Cerrar">×</button>
+      </div>
+      <form id="saleForm" class="modal-body">
+        <input type="hidden" id="saleId">
+
+        <div class="field-block">
+          <span class="field-label">Productos frecuentes</span>
+          <div class="chip-grid" id="productChips"></div>
+        </div>
+
+        <div class="form-row-2">
+          <label>
+            Fecha
+            <input type="date" id="saleDate" required>
+          </label>
+          <label>
+            Clienta (opcional)
+            <input type="text" id="saleClient" list="clientsDatalist" placeholder="Sin cita / Anónima">
+          </label>
+        </div>
+
+        <label>
+          Concepto
+          <input type="text" id="saleItem" placeholder="Ej: Pack Navidad" required>
+        </label>
+
+        <div class="form-row-2">
+          <label>
+            Importe (€)
+            <input type="number" id="salePrice" min="0" step="0.01" required>
+          </label>
+          <label>
+            Forma de pago
+            <select id="saleMethod">
+              <option value="Efectivo">Efectivo</option>
+              <option value="Bizum">Bizum</option>
+              <option value="Tarjeta">Tarjeta</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="check-pill">
+          <input type="checkbox" id="saleTbai">
+          <span>TicketBAI hecho ✓</span>
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" class="danger-btn ghost" id="deleteSaleBtn" hidden>Eliminar</button>
+          <button type="submit" class="primary-btn">Guardar venta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: BONO / CLIENTA -->
+  <div class="modal-backdrop" id="bonoModal" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="bonoModalTitle">
+      <div class="modal-head">
+        <h2 id="bonoModalTitle">Nuevo bono / clienta</h2>
+        <button type="button" class="icon-close" data-close="bonoModal" aria-label="Cerrar">×</button>
+      </div>
+      <form id="bonoForm" class="modal-body">
+        <input type="hidden" id="bonoId">
+
+        <div class="form-row-2">
+          <label>
+            Nombre de la clienta
+            <input type="text" id="bonoClient" placeholder="Ej: Marta R." required>
+          </label>
+          <label>
+            Teléfono (WhatsApp)
+            <input type="tel" id="bonoPhone" placeholder="Ej: 600123456">
+          </label>
+        </div>
+
+        <label>
+          Nombre del bono / oferta
+          <input type="text" id="bonoTitle" placeholder="Ej: Bono 10 Presoterapia" required>
+        </label>
+
+        <div class="form-row-2">
+          <label>
+            Sesiones totales
+            <input type="number" id="bonoTotalSessions" min="1" max="50" value="10" required>
+          </label>
+          <label>
+            Sesiones gastadas
+            <input type="number" id="bonoUsedSessions" min="0" max="50" value="0" required>
+          </label>
+        </div>
+
+        <div class="form-row-2">
+          <label>
+            Precio total del bono (€)
+            <input type="number" id="bonoPriceTotal" min="0" step="0.01" value="90" required>
+          </label>
+          <label>
+            Ya pagado (€)
+            <input type="number" id="bonoPricePaid" min="0" step="0.01" value="90" required>
+          </label>
+        </div>
+
+        <label>
+          Notas (opcional)
+          <input type="text" id="bonoNotes" placeholder="Ej: Oferta noviembre · resta 300 €">
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" class="danger-btn ghost" id="deleteBonoBtn" hidden>Eliminar</button>
+          <button type="submit" class="primary-btn">Guardar bono</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
